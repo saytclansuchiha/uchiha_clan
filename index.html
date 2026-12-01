@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>کلن اوچیها | Uchiha Clan</title>
 <meta name="description" content="کلن اوچیها؛ به خاندان ما بپیوندید. ایدی کلن را کپی کنید و وارد شوید.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
@@ -323,7 +327,6 @@ footer {
   <section class="about">
     <h2>درباره کلن</h2>
     <p>«ما اینجا جمع شده‌ایم و با بردن تمامی نبردها جشن می‌گیریم. به کلن اوچیها بپیوندید.»</p>
-    
   </section>
 
   <footer>کلن اوچیها · کلش آف کلنز</footer>
@@ -450,5 +453,10 @@ $("clanId").addEventListener("keydown", e => {
 
 init();
 </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
 </body>
-  </html>
+</html>  
