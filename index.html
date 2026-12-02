@@ -14,6 +14,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+html { background: #000; }
+
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease;
+}
+#splash img {
+  width: 160px;
+  height: 160px;
+  border-radius: 28px;
+}
+#splash.hide { opacity: 0; pointer-events: none; }
+
 :root {
   --bg: #0d0b0c;
   --surface: #171214;
@@ -410,6 +429,8 @@ button.cc-go:hover { background: none; color: var(--bone); }
 </head>
 <body>
 
+<div id="splash"><img src="icon-512.png" alt=""></div>
+
 <main class="wrap view active" id="view-clan">
 
   <div class="ring">
@@ -726,5 +747,23 @@ init();
     navigator.serviceWorker.register('sw.js');
   }
 </script>
+
+<script>
+(function () {
+  var s = document.getElementById('splash');
+  var start = Date.now(), done = false;
+  function finish() {
+    if (done) return;
+    done = true;
+    var wait = Math.max(0, 1800 - (Date.now() - start));
+    setTimeout(function () {
+      s.classList.add('hide');
+      setTimeout(function () { s.remove(); }, 450);
+    }, wait);
+  }
+  window.addEventListener('load', finish);
+  setTimeout(finish, 4000);
+})();
+</script>
 </body>
-  </html>
+</html>
