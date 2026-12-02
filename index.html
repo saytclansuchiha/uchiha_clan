@@ -52,7 +52,6 @@ body {
   text-align: center;
 }
 
-/* Level ring (top of page) */
 .ring {
   position: relative;
   width: min(240px, 72vw);
@@ -103,7 +102,6 @@ body {
   color: var(--bone);
 }
 
-/* Sharingan emblem */
 .sharingan {
   display: block;
   width: 56px;
@@ -140,7 +138,6 @@ h1 {
   font-size: 0.95rem;
 }
 
-/* Clan ID panel */
 .id-panel {
   margin-top: 36px;
   padding: 22px 18px;
@@ -205,7 +202,6 @@ button:focus-visible {
   font-size: 0.85rem;
 }
 
-/* Stats */
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -233,7 +229,6 @@ button:focus-visible {
   font-weight: 800;
 }
 
-/* About */
 .about {
   margin-top: 40px;
   text-align: start;
@@ -336,7 +331,6 @@ footer {
 <span id="status" class="sr-only" role="status"></span>
 
 <script>
-/* ===== تنظیمات کلن: اینجا رو عوض کن ===== */
 const CONFIG = {
   clanId: "#2CCRJ29YY",
   level: 2,
@@ -348,7 +342,6 @@ const CONFIG = {
     { label: "پیروزی‌ها", value: 4 }
   ]
 };
-/* ===================================== */
 
 const $ = id => document.getElementById(id);
 const fa = n => Math.round(n).toLocaleString("fa-IR");
@@ -389,7 +382,6 @@ function init() {
   bar.style.strokeDashoffset = RING_LENGTH;
   const pct = Math.min(CONFIG.level / CONFIG.maxLevel, 1);
 
-  // Two frames so the empty state paints before the fill animates
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bar.style.strokeDashoffset = RING_LENGTH * (1 - pct);
   }));
@@ -458,5 +450,144 @@ init();
     navigator.serviceWorker.register('sw.js');
   }
 </script>
+
+<style>
+#cc-btn{position:fixed;left:14px;bottom:14px;z-index:50;background:var(--red);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+#cc-btn:hover{background:var(--red-hot)}
+#cc-box{position:fixed;left:12px;bottom:70px;z-index:60;width:min(360px,92vw);height:min(520px,70vh);display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;direction:rtl;text-align:right}
+#cc-box.open{display:flex}
+#cc-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+#cc-title{font-weight:800;color:var(--bone)}
+#cc-count{font-size:.8rem;color:var(--ash)}
+#cc-name{display:none;padding:14px}
+#cc-chat{display:none;flex:1;flex-direction:column;min-height:0}
+#cc-members{display:none;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.cc-chip{font-size:.8rem;padding:2px 9px;border:1px solid var(--line);border-radius:12px;color:var(--ash)}
+#cc-msgs{flex:1;overflow:auto;padding:0 12px;display:flex;flex-direction:column}
+.cc-row{padding:9px 0;border-bottom:1px solid var(--line)}
+.cc-row b{display:block;color:var(--red-hot);font-size:.78rem}
+.cc-row.me b{color:var(--ash)}
+.cc-row span{display:block;color:var(--bone);font-size:.92rem;line-height:1.7;word-break:break-word}
+.cc-form{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line);align-items:center}
+.cc-in{flex:1;padding:8px 2px;border:0;border-bottom:1px solid var(--red);background:transparent;color:var(--bone);font:inherit;outline:none}
+.cc-go{background:none;border:0;color:var(--red-hot);font:inherit;font-weight:700;cursor:pointer;padding:6px}
+.cc-err{display:none;color:var(--red-hot);font-size:.85rem;margin:0 12px 8px}
+.cc-note{color:var(--ash);font-size:.85rem;line-height:1.9;margin-bottom:8px}
+</style>
+
+<button id="cc-btn" type="button">چت کلن</button>
+<div id="cc-box">
+  <div id="cc-head">
+    <span id="cc-title">چت کلن</span>
+    <span id="cc-count"></span>
+  </div>
+  <div id="cc-name">
+    <p class="cc-note">اسم مستعار خود را وارد کنید تا به گروه بپیوندید.</p>
+    <div style="display:flex;gap:8px">
+      <input id="cc-nameIn" class="cc-in" maxlength="20" placeholder="مثلاً سایه">
+      <button id="cc-nameBtn" class="cc-go" type="button">ثبت</button>
+    </div>
+    <p id="cc-nameErr" class="cc-err" style="margin:6px 0 0">اسم را وارد کنید.</p>
+  </div>
+  <div id="cc-chat">
+    <div id="cc-members"></div>
+    <div id="cc-msgs"></div>
+    <div class="cc-form">
+      <input id="cc-msgIn" class="cc-in" maxlength="200" placeholder="پیام بنویسید...">
+      <button id="cc-send" class="cc-go" type="button">ارسال</button>
+    </div>
+    <p id="cc-msgErr" class="cc-err">پیام خالی است.</p>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  firebase.initializeApp({
+    apiKey: "AIzaSyCNGrumx0D4JEmHdJvwqsRlSPCicuI1W1Q",
+    authDomain: "uchiha-clan-71988.firebaseapp.com",
+    projectId: "uchiha-clan-71988",
+    appId: "1:618706938325:web:c80ef4f295b0199845355c"
+  });
+  const db = firebase.firestore();
+  const auth = firebase.auth();
+  const ts = () => firebase.firestore.FieldValue.serverTimestamp();
+  const $ = id => document.getElementById(id);
+  let me = null, myName = '';
+
+  $('cc-btn').onclick = () => $('cc-box').classList.toggle('open');
+
+  $('cc-head').onclick = () => {
+    const m = $('cc-members');
+    m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
+  };
+
+  auth.onAuthStateChanged(async u => {
+    if (!u) { await auth.signInAnonymously(); return; }
+    me = u;
+    const snap = await db.collection('users').doc(u.uid).get();
+    if (snap.exists) { myName = snap.data().name; startChat(); }
+    else { $('cc-name').style.display = 'block'; }
+  });
+
+  $('cc-nameBtn').onclick = async () => {
+    const v = $('cc-nameIn').value.trim().slice(0, 20);
+    if (!v) { $('cc-nameErr').style.display = 'block'; return; }
+    await db.collection('users').doc(me.uid).set({ name: v, createdAt: ts() });
+    myName = v;
+    $('cc-name').style.display = 'none';
+    startChat();
+  };
+  $('cc-nameIn').oninput = () => { $('cc-nameErr').style.display = 'none'; };
+
+  function startChat() {
+    $('cc-chat').style.display = 'flex';
+
+    db.collection('users').orderBy('createdAt').onSnapshot(s => {
+      $('cc-count').textContent = s.size.toLocaleString('fa-IR') + ' عضو';
+      const box = $('cc-members');
+      box.textContent = '';
+      s.forEach(d => {
+        const c = document.createElement('span');
+        c.className = 'cc-chip';
+        c.textContent = d.data().name;
+        box.appendChild(c);
+      });
+    });
+
+    db.collection('messages').orderBy('createdAt', 'desc').limit(50).onSnapshot(s => {
+      const box = $('cc-msgs');
+      box.textContent = '';
+      s.docs.slice().reverse().forEach(d => {
+        const m = d.data();
+        const mine = m.uid === me.uid;
+        const row = document.createElement('div');
+        row.className = 'cc-row' + (mine ? ' me' : '');
+        const b = document.createElement('b');
+        b.textContent = mine ? 'شما' : (m.name || 'ناشناس');
+        const sp = document.createElement('span');
+        sp.textContent = m.text;
+        row.append(b, sp);
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    });
+  }
+
+  async function send() {
+    const v = $('cc-msgIn').value.trim();
+    if (!v) { $('cc-msgErr').style.display = 'block'; return; }
+    $('cc-msgErr').style.display = 'none';
+    $('cc-msgIn').value = '';
+    await db.collection('messages').add({ text: v.slice(0, 500), name: myName, uid: me.uid, createdAt: ts() });
+  }
+  $('cc-send').onclick = send;
+  $('cc-msgIn').onkeydown = e => { if (e.key === 'Enter') send(); };
+  $('cc-msgIn').oninput = () => { $('cc-msgErr').style.display = 'none'; };
+})();
+</script>
+
 </body>
-</html>  
+</html>
