@@ -452,6 +452,11 @@ button.cc-go:hover { background: none; color: var(--bone); }
 .stats{grid-template-columns:1fr 2fr}
 .ring .bar{display:none}
 .stats small{display:block;color:var(--ash);font-size:.8rem}
+#tagBtn{display:block;margin:28px auto -20px;padding:9px 22px;border:0;border-radius:8px;background:var(--red);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.cc-row.me{align-self:flex-start;flex-direction:row}
+.cc-row:not(.me){align-self:flex-end;flex-direction:row-reverse}
+.cc-row.me .cc-bubble{border-radius:13px 13px 3px 13px}
+.cc-row:not(.me) .cc-bubble{border-radius:13px 13px 13px 3px}
 </style>
 </head>
 <body>
@@ -501,6 +506,8 @@ button.cc-go:hover { background: none; color: var(--bone); }
     </div>
     <p class="hint">به خاندان ما بپیوندید</p>
   </section>
+
+  <button id="tagBtn" type="button">کپی تگ ⁦Xz!⁩</button>
 
   <dl class="stats" id="stats"></dl>
 
@@ -678,6 +685,24 @@ async function copyId() {
 }
 
 $("copyBtn").addEventListener("click", copyId);
+$("tagBtn").addEventListener("click", async () => {
+  ding();
+  const tag = "\u3164Xz!";
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(tag);
+    ok = true;
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = tag;
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove();
+  }
+  $("tagBtn").textContent = ok ? "کپی شد ✓" : "کپی نشد";
+  setTimeout(() => { $("tagBtn").textContent = "کپی تگ ⁦Xz!⁩"; }, 2200);
+});
 $("clanId").addEventListener("click", copyId);
 $("clanId").addEventListener("keydown", e => {
   if (e.key === "Enter" || e.key === " ") {
@@ -828,7 +853,7 @@ init();
 
   function formatTime(value) {
     if (!value || typeof value.toDate !== 'function') return 'اکنون';
-    return value.toDate().toLocaleString('fa-IR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+    return value.toDate().toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
   }
 
   function startChat() {
