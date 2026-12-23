@@ -425,6 +425,28 @@ button.cc-go:hover { background: none; color: var(--bone); }
 
 .cc-err { display: none; color: var(--red-hot); font-size: 0.85rem; margin: 0 4px 8px; }
 .cc-note { color: var(--ash); font-size: 0.9rem; line-height: 1.9; margin-bottom: 10px; }
+
+#cc-profile{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+#cc-myAvatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#302326;border:1px solid var(--red)}
+.cc-profile-info{display:flex;flex:1;flex-direction:column;line-height:1.5}
+.cc-profile-info small{color:var(--ash);font-size:.72rem}
+#cc-editProfile{padding:6px 12px;font-size:.8rem}
+#cc-name{padding:14px 4px}
+.cc-row{display:flex;align-items:flex-end;gap:7px;padding:8px 0;border:0;max-width:90%}
+.cc-row.me{align-self:flex-end;flex-direction:row-reverse}
+.cc-row:not(.me){align-self:flex-start}
+.cc-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;object-fit:cover;background:#302326;border:1px solid var(--line)}
+.cc-bubble{min-width:0;max-width:100%;padding:7px 10px;border-radius:13px 13px 3px 13px;background:#282326;border:1px solid #3a3033}
+.cc-row.me .cc-bubble{background:#481216;border-color:#702027;border-radius:13px 13px 13px 3px}
+.cc-row b{display:block;color:#e26a70;font-size:.76rem;margin-bottom:2px}
+.cc-row.me b{color:#ff9a9f}
+.cc-row .cc-text{display:block;color:var(--bone);font-size:.95rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.cc-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:3px;color:#b8a8a6;font-size:.65rem;direction:ltr}
+.cc-delete{background:transparent;color:#e8a0a0;padding:0 3px;font-size:.7rem;font-weight:400}
+.cc-delete:hover{background:transparent;color:#fff}
+#cc-msgs{gap:2px;padding:10px 4px}
+.cc-form{background:var(--bg)}
+
 </style>
 </head>
 <body>
@@ -491,6 +513,12 @@ button.cc-go:hover { background: none; color: var(--bone); }
     <span id="cc-count"></span>
   </div>
   <div id="cc-members"></div>
+  <div id="cc-profile" style="display:none">
+    <img id="cc-myAvatar" alt="عکس پروفایل">
+    <div class="cc-profile-info"><b id="cc-myName"></b><small>پروفایل من</small></div>
+    <button id="cc-editProfile" type="button">ویرایش</button>
+  </div>
+  <input id="cc-photoFile" type="file" accept="image/*" hidden>
   <div id="cc-name">
     <p class="cc-note">اسم مستعار خود را وارد کنید تا به گروه بپیوندید.</p>
     <div style="display:flex;gap:8px">
@@ -649,26 +677,29 @@ init();
     projectId: "uchiha-clan-71988",
     appId: "1:618706938325:web:c80ef4f295b0199845355c"
   });
+
   const db = firebase.firestore();
   const auth = firebase.auth();
   const ts = () => firebase.firestore.FieldValue.serverTimestamp();
   const $ = id => document.getElementById(id);
-  let me = null, myName = '';
+  const DEFAULT_AVATAR = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="40" fill="#302326"/><circle cx="40" cy="29" r="15" fill="#a39691"/><path d="M12 76c2-17 13-25 28-25s26 8 28 25" fill="#a39691"/></svg>'
+  );
+
+  let me = null, myName = '', myPhoto = '';
+  let messagesUnsub = null, usersUnsub = null, started = false;
 
   const tabMap = { clan: ['view-clan', 'tab-clan'], chat: ['view-chat', 'tab-chat'] };
-
   function showTab(name) {
     Object.keys(tabMap).forEach(k => {
       $(tabMap[k][0]).classList.toggle('active', k === name);
       $(tabMap[k][1]).classList.toggle('on', k === name);
     });
     window.scrollTo(0, 0);
-    if (name === 'chat') {
-      const box = $('cc-msgs');
-      box.scrollTop = box.scrollHeight;
-    }
+    if (name === 'chat') setTimeout(() => {
+      const box = $('cc-msgs'); box.scrollTop = box.scrollHeight;
+    }, 60);
   }
-
   $('tab-clan').onclick = () => showTab('clan');
   $('tab-chat').onclick = () => showTab('chat');
 
@@ -677,93 +708,50 @@ init();
     m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
   };
 
+  function updateProfileUI() {
+    $('cc-profile').style.display = 'flex';
+    $('cc-name').style.display = 'none';
+    $('cc-myName').textContent = myName || 'بدون نام';
+    $('cc-myAvatar').src = myPhoto || DEFAULT_AVATAR;
+  }
+
   auth.onAuthStateChanged(async u => {
-    if (!u) { await auth.signInAnonymously(); return; }
+    if (!u) {
+      try { await auth.signInAnonymously(); }
+      catch (e) { console.error(e); $('cc-nameErr').textContent = 'اتصال به حساب کاربری ناموفق بود.'; $('cc-nameErr').style.display = 'block'; }
+      return;
+    }
     me = u;
-    const snap = await db.collection('users').doc(u.uid).get();
-    if (snap.exists) { myName = snap.data().name; startChat(); }
-    else { $('cc-name').style.display = 'block'; }
+    try {
+      const snap = await db.collection('users').doc(u.uid).get();
+      if (snap.exists) {
+        const data = snap.data() || {};
+        myName = data.name || '';
+        myPhoto = data.photo || '';
+        updateProfileUI();
+        startChat();
+      } else {
+        $('cc-name').style.display = 'block';
+      }
+    } catch (e) {
+      console.error(e);
+      $('cc-nameErr').textContent = 'خواندن پروفایل ممکن نشد؛ قوانین دسترسی فایربیس را بررسی کنید.';
+      $('cc-nameErr').style.display = 'block';
+    }
   });
 
   $('cc-nameBtn').onclick = async () => {
+    if (!me) return;
     const v = $('cc-nameIn').value.trim().slice(0, 20);
     if (!v) { $('cc-nameErr').style.display = 'block'; return; }
-    await db.collection('users').doc(me.uid).set({ name: v, createdAt: ts() });
-    myName = v;
-    $('cc-name').style.display = 'none';
-    startChat();
+    try {
+      await db.collection('users').doc(me.uid).set({ name: v, photo: '', createdAt: ts() }, { merge: true });
+      myName = v; myPhoto = '';
+      updateProfileUI(); startChat();
+    } catch (e) {
+      console.error(e);
+      $('cc-nameErr').textContent = 'ذخیره اسم انجام نشد. قوانین Firestore را بررسی کنید.';
+      $('cc-nameErr').style.display = 'block';
+    }
   };
-  $('cc-nameIn').oninput = () => { $('cc-nameErr').style.display = 'none'; };
-
-  function startChat() {
-    $('cc-chat').style.display = 'flex';
-
-    db.collection('users').orderBy('createdAt').onSnapshot(s => {
-      $('cc-count').textContent = s.size.toLocaleString('fa-IR') + ' عضو';
-      const box = $('cc-members');
-      box.textContent = '';
-      s.forEach(d => {
-        const c = document.createElement('span');
-        c.className = 'cc-chip';
-        c.textContent = d.data().name;
-        box.appendChild(c);
-      });
-    });
-
-    db.collection('messages').orderBy('createdAt', 'desc').limit(50).onSnapshot(s => {
-      const box = $('cc-msgs');
-      box.textContent = '';
-      s.docs.slice().reverse().forEach(d => {
-        const m = d.data();
-        const mine = m.uid === me.uid;
-        const row = document.createElement('div');
-        row.className = 'cc-row' + (mine ? ' me' : '');
-        const b = document.createElement('b');
-        b.textContent = mine ? 'شما' : (m.name || 'ناشناس');
-        const sp = document.createElement('span');
-        sp.textContent = m.text;
-        row.append(b, sp);
-        box.appendChild(row);
-      });
-      box.scrollTop = box.scrollHeight;
-    });
-  }
-
-  async function send() {
-    const v = $('cc-msgIn').value.trim();
-    if (!v) { $('cc-msgErr').style.display = 'block'; return; }
-    $('cc-msgErr').style.display = 'none';
-    $('cc-msgIn').value = '';
-    await db.collection('messages').add({ text: v.slice(0, 500), name: myName, uid: me.uid, createdAt: ts() });
-  }
-  $('cc-send').onclick = send;
-  $('cc-msgIn').onkeydown = e => { if (e.key === 'Enter') send(); };
-  $('cc-msgIn').oninput = () => { $('cc-msgErr').style.display = 'none'; };
-})();
-</script>
-
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
-</script>
-
-<script>
-(function () {
-  var s = document.getElementById('splash');
-  var start = Date.now(), done = false;
-  function finish() {
-    if (done) return;
-    done = true;
-    var wait = Math.max(0, 1800 - (Date.now() - start));
-    setTimeout(function () {
-      s.classList.add('hide');
-      setTimeout(function () { s.remove(); }, 450);
-    }, wait);
-  }
-  window.addEventListener('load', finish);
-  setTimeout(finish, 4000);
-})();
-</script>
-</body>
-</html>
+  $('cc-nameIn
